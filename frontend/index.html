@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0e17">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>PROP DESK V8</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --bg: #0a0e17;
+            --bg2: #111827;
+            --bg3: #1a2235;
+            --card: #151d2e;
+            --border: rgba(255,255,255,0.06);
+            --text: #e8edf5;
+            --text2: #8b95a8;
+            --accent: #00d4ff;
+            --green: #00e676;
+            --red: #ff3b5c;
+            --orange: #ff9100;
+            --yellow: #ffd600;
+            --purple: #b388ff;
+            --radius: 16px;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-top: var(--safe-top);
+            padding-bottom: calc(70px + var(--safe-bottom));
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10,14,23,0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .header-top {
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 {
+            font-size: 1.15em; font-weight: 800; letter-spacing: -0.3px;
+            background: linear-gradient(135deg, var(--accent), var(--green));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+        }
+        .header-status {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.75em; color: var(--text2); margin-top: 4px;
+        }
+
+        /* ===== TAB BAR (bottom) ===== */
+        .tab-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(10,14,23,0.95);
+            backdrop-filter: blur(20px);
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 8px 0 calc(8px + var(--safe-bottom));
+            border-top: 1px solid var(--border);
+            z-index: 100;
+        }
+        .tab-btn {
+            display: flex; flex-direction: column; align-items: center; gap: 2px;
+            background: none; border: none; color: var(--text2);
+            font-size: 0.65em; font-weight: 600; padding: 6px 12px;
+            cursor: pointer; transition: color 0.2s;
+        }
+        .tab-btn.active { color: var(--accent); }
+        .tab-btn .tab-icon { font-size: 1.8em; }
+
+        /* ===== CONTENT AREA ===== */
+        .content { padding: 16px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            margin-bottom: 12px;
+        }
+        .card-glow-green { border-color: rgba(0,230,118,0.2); box-shadow: 0 2px 20px rgba(0,230,118,0.08); }
+        .card-glow-red { border-color: rgba(255,59,92,0.2); box-shadow: 0 2px 20px rgba(255,59,92,0.08); }
+
+        /* ===== WATCHLIST ITEM ===== */
+        .wl-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 18px; background: var(--card);
+            border: 1px solid var(--border); border-radius: 14px;
+            margin-bottom: 8px; cursor: pointer;
+            transition: all 0.2s; position: relative; overflow: hidden;
+        }
+        .wl-item:active { transform: scale(0.98); background: var(--bg3); }
+        .wl-item-hot { border-color: rgba(0,230,118,0.25); }
+        .wl-left { display: flex; flex-direction: column; gap: 4px; }
+        .wl-symbol { font-size: 1.1em; font-weight: 800; letter-spacing: 0.5px; }
+        .wl-price { font-family: 'JetBrains Mono', monospace; font-size: 0.95em; font-weight: 600; }
+        .wl-change { font-family: 'JetBrains Mono', monospace; font-size: 0.8em; font-weight: 600; }
+        .wl-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .wl-grade {
+            padding: 4px 14px; border-radius: 20px; font-weight: 800;
+            font-size: 0.85em; letter-spacing: 1px;
+        }
+        .wl-score { font-family: 'JetBrains Mono', monospace; font-size: 0.75em; color: var(--text2); }
+        .wl-meta { display: flex; gap: 12px; font-size: 0.7em; color: var(--text2); margin-top: 4px; }
+        .wl-patterns { font-size: 0.75em; color: var(--accent); margin-top: 2px; }
+
+        /* ===== SIGNAL GRADE HERO ===== */
+        .grade-hero {
+            text-align: center; padding: 24px 20px;
+            border-radius: 20px; margin-bottom: 16px;
+            position: relative; overflow: hidden;
+        }
+        .grade-hero::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 0%, currentColor, transparent 70%);
+            opacity: 0.08;
+        }
+        .grade-letter {
+            font-size: 4em; font-weight: 900; letter-spacing: 3px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .grade-label { font-size: 0.85em; font-weight: 700; letter-spacing: 2px; margin-top: 4px; }
+
+        /* ===== SCORE RING ===== */
+        .score-ring-container {
+            display: flex; justify-content: center; margin: 16px 0;
+        }
+        .score-ring {
+            width: 120px; height: 120px; position: relative;
+        }
+        .score-ring svg { transform: rotate(-90deg); }
+        .score-ring-bg { fill: none; stroke: var(--bg3); stroke-width: 8; }
+        .score-ring-fill {
+            fill: none; stroke-width: 8; stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+        .score-ring-text {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2em; font-weight: 800;
+        }
+
+        /* ===== INDICATORS GRID ===== */
+        .ind-grid {
+            display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+            margin: 12px 0;
+        }
+        .ind-item {
+            background: var(--bg2); border-radius: 12px; padding: 12px;
+            text-align: center;
+        }
+        .ind-label { font-size: 0.65em; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .ind-value { font-family: 'JetBrains Mono', monospace; font-size: 1.15em; font-weight: 700; margin-top: 4px; }
+
+        /* ===== CANDLE PATTERNS ===== */
+        .pattern-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 14px; border-radius: 10px;
+            font-size: 0.8em; font-weight: 600; margin: 3px;
+        }
+        .pattern-bull { background: rgba(0,230,118,0.1); color: var(--green); }
+        .pattern-bear { background: rgba(255,59,92,0.1); color: var(--red); }
+        .pattern-neutral { background: rgba(255,214,0,0.1); color: var(--yellow); }
+        .pattern-pts { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+
+        /* ===== TRADE PLAN ===== */
+        .trade-plan {
+            background: linear-gradient(135deg, #0d1a2d, #152238);
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: var(--radius); padding: 20px;
+        }
+        .tp-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .tp-row:last-child { border-bottom: none; }
+        .tp-label { color: var(--text2); font-size: 0.85em; }
+        .tp-value { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+        /* ===== REASONS ===== */
+        .reason-item {
+            padding: 8px 12px; border-radius: 8px; margin: 4px 0;
+            font-size: 0.82em; display: flex; align-items: center; gap: 8px;
+        }
+        .reason-bull { background: rgba(0,230,118,0.06); border-left: 3px solid var(--green); }
+        .reason-bear { background: rgba(255,59,92,0.06); border-left: 3px solid var(--red); }
+        .reason-neutral { background: rgba(255,214,0,0.06); border-left: 3px solid var(--yellow); }
+
+        /* ===== SEARCH INPUT ===== */
+        .search-wrap {
+            position: relative; margin-bottom: 14px;
+        }
+        .search-input {
+            width: 100%; padding: 14px 18px; padding-right: 50px;
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: 14px; color: var(--text);
+            font-size: 1em; font-family: inherit; font-weight: 600;
+            outline: none; transition: border-color 0.2s;
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-input::placeholder { color: var(--text2); }
+        .search-btn {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+            background: var(--accent); border: none; color: #000;
+            width: 40px; height: 40px; border-radius: 12px;
+            font-size: 1.1em; cursor: pointer; font-weight: 800;
+        }
+
+        /* ===== SETTINGS ===== */
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 0; border-bottom: 1px solid var(--border);
+        }
+        .setting-label { font-weight: 600; }
+        .setting-desc { font-size: 0.8em; color: var(--text2); margin-top: 2px; }
+        .setting-input {
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: 10px; padding: 10px 14px; color: var(--text);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.9em;
+            width: 200px; text-align: right;
+        }
+
+        /* ===== LOADING ===== */
+        .loader {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 60px 20px; gap: 16px;
+        }
+        .spinner {
+            width: 40px; height: 40px; border: 3px solid var(--border);
+            border-top-color: var(--accent); border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text2);
+        }
+        .empty-icon { font-size: 3em; margin-bottom: 12px; }
+
+        /* ===== CHART PLACEHOLDER ===== */
+        .chart-container {
+            background: var(--bg2); border-radius: var(--radius);
+            height: 260px; position: relative; overflow: hidden;
+            margin: 12px 0;
+        }
+        .chart-canvas { width: 100%; height: 100%; }
+
+        /* ===== PULL TO REFRESH ===== */
+        .pull-indicator {
+            text-align: center; padding: 8px; font-size: 0.8em; color: var(--text2);
+            display: none;
+        }
+
+        /* ===== UTILITY ===== */
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+        .text-accent { color: var(--accent); }
+        .text-muted { color: var(--text2); }
+        .text-mono { font-family: 'JetBrains Mono', monospace; }
+        .fw-800 { font-weight: 800; }
+        .mt-12 { margin-top: 12px; }
+        .mb-8 { margin-bottom: 8px; }
+        .section-title {
+            font-size: 0.75em; font-weight: 700; color: var(--text2);
+            text-transform: uppercase; letter-spacing: 1.5px;
+            margin: 20px 0 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="header-top">
+        <h1>🚀 PROP DESK V8.0</h1>
+        <div class="status-dot" id="statusDot"></div>
+    </div>
+    <div class="header-status">
+        <span id="headerStatus">Connecting...</span>
+    </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+    <!-- TAB: WATCHLIST -->
+    <div id="tabWatchlist" class="tab-content active">
+        <div class="search-wrap">
+            <input type="text" class="search-input" id="watchlistInput"
+                   placeholder="THYAO, GARAN, AKBNK..."
+                   value="THYAO,GARAN,AKBNK,ASELS,TCELL,TUPRS,FROTO,SISE,KCHOL,EREGL">
+            <button class="search-btn" onclick="refreshWatchlist()">⚡</button>
+        </div>
+        <div id="watchlistResults">
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <p>Tap ⚡ to scan your watchlist</p>
+                <p style="font-size:0.85em; margin-top:8px;">Signal grades, ML scores & live prices</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB: ANALYZE -->
+    <div id="tabAnalyze" class="tab-content">
+        <div class="search-wrap">
+            <input type="text" class="search-input" id="analyzeInput"
+                   placeholder="Enter symbol (e.g. THYAO)" value="THYAO"
+                   style="text-transform: uppercase;">
+            <button class="search-btn" onclick="analyzeSymbol()">🔍</button>
+        </div>
+        <div id="analyzeResults">
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <p>Enter a symbol and tap 🔍</p>
+                <p style="font-size:0.85em; margin-top:8px;">Full ML analysis, candle patterns & trade plan</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB: SCANNER -->
+    <div id="tabScanner" class="tab-content">
+        <div class="card" style="text-align:center;">
+            <p style="font-weight:700; margin-bottom:12px;">🔍 ML Scanner</p>
+            <p style="font-size:0.85em; color:var(--text2); margin-bottom:16px;">
+                Scans BIST stocks for high-probability setups
+            </p>
+            <button onclick="runScanner()" style="
+                background: linear-gradient(135deg, var(--accent), var(--green));
+                border: none; color: #000; font-weight: 800; font-size: 1em;
+                padding: 14px 40px; border-radius: 14px; cursor: pointer; width: 100%;
+            ">⚡ Run Full Scan</button>
+        </div>
+        <div id="scannerResults"></div>
+    </div>
+
+    <!-- TAB: SETTINGS -->
+    <div id="tabSettings" class="tab-content">
+        <div class="card">
+            <p class="fw-800 mb-8">⚙️ API Connection</p>
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">Backend URL</div>
+                    <div class="setting-desc">Your Render.com API endpoint</div>
+                </div>
+            </div>
+            <input type="text" class="setting-input" id="apiUrl" 
+                   style="width:100%; margin-top:8px; text-align:left;"
+                   placeholder="https://your-app.onrender.com"
+                   value="">
+            <div class="setting-row" style="border-bottom:none;">
+                <div>
+                    <div class="setting-label">Connection Status</div>
+                </div>
+                <div id="connStatus" style="color:var(--text2);">Not tested</div>
+            </div>
+            <button onclick="testConnection()" style="
+                background: var(--bg2); border: 1px solid var(--border);
+                color: var(--text); font-weight: 700; padding: 12px;
+                border-radius: 12px; cursor: pointer; width: 100%; margin-top: 8px;
+            ">Test Connection</button>
+        </div>
+
+        <div class="card mt-12">
+            <p class="fw-800 mb-8">📋 Default Watchlist</p>
+            <div class="setting-desc mb-8">Comma-separated stock codes</div>
+            <input type="text" class="setting-input" id="defaultWatchlist" 
+                   style="width:100%; text-align:left;"
+                   value="THYAO,GARAN,AKBNK,ASELS,TCELL,TUPRS,FROTO,SISE,KCHOL,EREGL">
+            <button onclick="saveSettings()" style="
+                background: var(--accent); border: none; color: #000;
+                font-weight: 700; padding: 12px; border-radius: 12px;
+                cursor: pointer; width: 100%; margin-top: 12px;
+            ">Save Settings</button>
+        </div>
+
+        <div class="card mt-12">
+            <p class="fw-800 mb-8">ℹ️ About</p>
+            <p style="font-size:0.85em; color:var(--text2);">
+                PROP DESK V8.0 — ML Enhanced Intraday Trading<br>
+                Candlestick Patterns • Signal Grades • Real-Time Data<br>
+                XGBoost ML • 22 Features • Finnhub + yfinance<br><br>
+                Data is ~15 min delayed (BIST exchange requirement for free data)
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- BOTTOM TAB BAR -->
+<div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('Watchlist')">
+        <span class="tab-icon">🔥</span>
+        Watchlist
+    </button>
+    <button class="tab-btn" onclick="switchTab('Analyze')">
+        <span class="tab-icon">📊</span>
+        Analyze
+    </button>
+    <button class="tab-btn" onclick="switchTab('Scanner')">
+        <span class="tab-icon">🔍</span>
+        Scanner
+    </button>
+    <button class="tab-btn" onclick="switchTab('Settings')">
+        <span class="tab-icon">⚙️</span>
+        Settings
+    </button>
+</div>
+
+<script>
+// =====================
+// CONFIG & STATE
+// =====================
+let API_URL = localStorage.getItem('api_url') || '';
+let currentTab = 'Watchlist';
+
+// =====================
+// TAB SWITCHING
+// =====================
+function switchTab(name) {
+    currentTab = name;
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+
+// =====================
+// API CALLS
+// =====================
+function getApiUrl() {
+    const input = document.getElementById('apiUrl');
+    return (input.value || API_URL).replace(/\/$/, '');
+}
+
+async function apiCall(endpoint) {
+    const base = getApiUrl();
+    if (!base) {
+        throw new Error('Set your API URL in Settings first');
+    }
+    
+    const resp = await fetch(base + endpoint, {
+        headers: { 'Accept': 'application/json' },
+        signal: AbortSignal.timeout(30000)
+    });
+    
+    if (!resp.ok) {
+        throw new Error(`API error: ${resp.status}`);
+    }
+    return resp.json();
+}
+
+async function apiPost(endpoint, body) {
+    const base = getApiUrl();
+    if (!base) throw new Error('Set your API URL in Settings first');
+    
+    const resp = await fetch(base + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(60000)
+    });
+    
+    if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+    return resp.json();
+}
+
+// =====================
+// WATCHLIST
+// =====================
+async function refreshWatchlist() {
+    const container = document.getElementById('watchlistResults');
+    const input = document.getElementById('watchlistInput').value;
+    const symbols = input.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+    
+    container.innerHTML = `<div class="loader"><div class="spinner"></div><span>Scanning ${symbols.length} stocks...</span></div>`;
+    
+    try {
+        const data = await apiPost('/api/scan', { symbols, min_score: 0, top_n: 20 });
+        renderWatchlist(data.results, container);
+        updateStatus(`${data.total_found} setups found`);
+    } catch (err) {
+        container.innerHTML = `<div class="card" style="text-align:center; color:var(--red);">
+            <p class="fw-800">❌ ${err.message}</p>
+            <p style="font-size:0.85em; color:var(--text2); margin-top:8px;">
+                Check Settings → API URL → Test Connection
+            </p>
+        </div>`;
+    }
+}
+
+function renderWatchlist(results, container) {
+    if (!results || results.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>No setups found</p></div>`;
+        return;
+    }
+    
+    // Sort by score
+    results.sort((a, b) => b.score - a.score);
+    
+    let html = '';
+    
+    // Summary bar
+    const avg = (results.reduce((s, r) => s + r.score, 0) / results.length).toFixed(0);
+    const bullish = results.filter(r => r.score >= 65).length;
+    html += `<div class="card" style="display:flex; justify-content:space-around; text-align:center; padding:12px;">
+        <div><div class="text-muted" style="font-size:0.7em;">AVG SCORE</div><div class="fw-800">${avg}</div></div>
+        <div><div class="text-muted" style="font-size:0.7em;">BULLISH</div><div class="fw-800 text-green">${bullish}</div></div>
+        <div><div class="text-muted" style="font-size:0.7em;">TOTAL</div><div class="fw-800">${results.length}</div></div>
+        <div><div class="text-muted" style="font-size:0.7em;">TOP</div><div class="fw-800 text-accent">${results[0]?.signal?.grade || '?'}</div></div>
+    </div>`;
+    
+    for (const r of results) {
+        const sig = r.signal || {};
+        const q = r.quote || {};
+        const price = q.current || r.price;
+        const chg = q.change_pct || 0;
+        const chgColor = chg >= 0 ? 'var(--green)' : 'var(--red)';
+        const chgSign = chg >= 0 ? '+' : '';
+        const isHot = sig.grade === 'A+' || sig.grade === 'A';
+        
+        // Candle patterns
+        let patternHtml = '';
+        if (r.candle_patterns && r.candle_patterns.length > 0) {
+            patternHtml = r.candle_patterns.slice(0, 2).map(p => p.name).join(' ');
+        }
+        
+        html += `
+        <div class="wl-item ${isHot ? 'wl-item-hot' : ''}" onclick="analyzeFromWatchlist('${r.symbol}')">
+            <div class="wl-left">
+                <div class="wl-symbol">${r.symbol}</div>
+                <div class="wl-price">₺${price.toFixed(2)} <span class="wl-change" style="color:${chgColor}">${chgSign}${chg.toFixed(2)}%</span></div>
+                <div class="wl-meta">
+                    <span>RSI ${r.rsi.toFixed(0)}</span>
+                    <span>ML ${(r.ml_prob * 100).toFixed(0)}%</span>
+                    <span>R/R ${r.rr.toFixed(1)}</span>
+                </div>
+                ${patternHtml ? `<div class="wl-patterns">${patternHtml}</div>` : ''}
+            </div>
+            <div class="wl-right">
+                <div class="wl-grade" style="background:${sig.color}18; color:${sig.color}; border:1px solid ${sig.color}44;">
+                    ${sig.grade || '?'}
+                </div>
+                <div class="wl-score">Score: ${r.score}</div>
+            </div>
+        </div>`;
+    }
+    
+    container.innerHTML = html;
+}
+
+// =====================
+// ANALYZE
+// =====================
+function analyzeFromWatchlist(symbol) {
+    document.getElementById('analyzeInput').value = symbol;
+    // Switch to analyze tab
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tabAnalyze').classList.add('active');
+    document.querySelectorAll('.tab-btn')[1].classList.add('active');
+    analyzeSymbol();
+}
+
+async function analyzeSymbol() {
+    const symbol = document.getElementById('analyzeInput').value.trim().toUpperCase();
+    if (!symbol) return;
+    
+    const container = document.getElementById('analyzeResults');
+    container.innerHTML = `<div class="loader"><div class="spinner"></div><span>Analyzing ${symbol}...</span></div>`;
+    
+    try {
+        const r = await apiCall(`/api/analyze/${symbol}`);
+        renderAnalysis(r, container);
+        updateStatus(`${symbol} analyzed`);
+    } catch (err) {
+        container.innerHTML = `<div class="card" style="text-align:center; color:var(--red);">
+            <p class="fw-800">❌ ${err.message}</p>
+        </div>`;
+    }
+}
+
+function renderAnalysis(r, container) {
+    const sig = r.signal || {};
+    const q = r.quote || {};
+    const price = q.current || r.price;
+    const chg = q.change_pct || 0;
+    const chgColor = chg >= 0 ? 'var(--green)' : 'var(--red)';
+    const chgSign = chg >= 0 ? '+' : '';
+    const scoreColor = r.score >= 75 ? 'var(--green)' : r.score >= 55 ? 'var(--yellow)' : 'var(--red)';
+    
+    // SVG ring
+    const circumference = 2 * Math.PI * 52;
+    const offset = circumference - (r.score / 100) * circumference;
+    
+    let html = '';
+    
+    // Price header
+    html += `<div class="card" style="text-align:center;">
+        <div style="font-size:0.85em; color:var(--text2);">${r.symbol}</div>
+        <div style="font-size:2.2em; font-weight:800; font-family:'JetBrains Mono',monospace;">₺${price.toFixed(2)}</div>
+        <div style="color:${chgColor}; font-family:'JetBrains Mono',monospace; font-weight:700;">${chgSign}${chg.toFixed(2)}%</div>
+        <div style="font-size:0.75em; color:var(--text2); margin-top:4px;">
+            Data: ${r.data_age_min < 5 ? '🟢' : r.data_age_min < 15 ? '🟡' : '🟠'} ${r.data_age_min.toFixed(0)}min ago
+            ${r.ml_accuracy ? ` • ML Acc: ${(r.ml_accuracy * 100).toFixed(0)}%` : ''}
+        </div>
+    </div>`;
+    
+    // Signal Grade Hero
+    html += `<div class="grade-hero card" style="color:${sig.color}; border:1px solid ${sig.color}33;">
+        <div class="grade-letter">${sig.grade || '?'}</div>
+        <div class="grade-label">${sig.label || ''}</div>
+    </div>`;
+    
+    // Score Ring + Indicators
+    html += `<div class="card">
+        <div class="score-ring-container">
+            <div class="score-ring">
+                <svg width="120" height="120" viewBox="0 0 120 120">
+                    <circle class="score-ring-bg" cx="60" cy="60" r="52"/>
+                    <circle class="score-ring-fill" cx="60" cy="60" r="52"
+                        stroke="${scoreColor}" stroke-dasharray="${circumference}"
+                        stroke-dashoffset="${offset}"/>
+                </svg>
+                <div class="score-ring-text" style="color:${scoreColor}">${r.score}</div>
+            </div>
+        </div>
+        <div class="ind-grid">
+            <div class="ind-item">
+                <div class="ind-label">RSI</div>
+                <div class="ind-value" style="color:${r.rsi > 70 ? 'var(--red)' : r.rsi < 30 ? 'var(--green)' : 'var(--text)'}">${r.rsi.toFixed(0)}</div>
+            </div>
+            <div class="ind-item">
+                <div class="ind-label">MFI</div>
+                <div class="ind-value">${r.mfi.toFixed(0)}</div>
+            </div>
+            <div class="ind-item">
+                <div class="ind-label">ADX</div>
+                <div class="ind-value">${r.adx.toFixed(0)}</div>
+            </div>
+            <div class="ind-item">
+                <div class="ind-label">ML Prob</div>
+                <div class="ind-value text-accent">${(r.ml_prob * 100).toFixed(0)}%</div>
+            </div>
+            <div class="ind-item">
+                <div class="ind-label">Stoch K</div>
+                <div class="ind-value">${r.stoch_k.toFixed(0)}</div>
+            </div>
+            <div class="ind-item">
+                <div class="ind-label">Volume</div>
+                <div class="ind-value">${r.vol_ratio.toFixed(1)}x</div>
+            </div>
+        </div>
+    </div>`;
+    
+    // Candle Patterns
+    if (r.candle_patterns && r.candle_patterns.length > 0) {
+        html += `<div class="section-title">🕯️ Candlestick Patterns</div><div class="card">`;
+        for (const p of r.candle_patterns) {
+            const cls = p.type === 'bull' ? 'pattern-bull' : p.type === 'bear' ? 'pattern-bear' : 'pattern-neutral';
+            const sign = p.pts >= 0 ? '+' : '';
+            html += `<div class="pattern-chip ${cls}">
+                <span>${p.name}</span>
+                <span style="opacity:0.7">${p.desc}</span>
+                <span class="pattern-pts">${sign}${p.pts}</span>
+            </div>`;
+        }
+        html += `</div>`;
+    }
+    
+    // Mini Chart (canvas)
+    if (r.chart && r.chart.length > 0) {
+        html += `<div class="section-title">📈 Price Chart</div>
+        <div class="chart-container">
+            <canvas id="priceChart" class="chart-canvas"></canvas>
+        </div>`;
+    }
+    
+    // Trade Plan
+    html += `<div class="section-title">📌 Trade Plan</div>
+    <div class="trade-plan">
+        <div class="tp-row"><span class="tp-label">Entry</span><span class="tp-value">₺${r.price.toFixed(2)}</span></div>
+        <div class="tp-row"><span class="tp-label">Stop Loss</span><span class="tp-value text-red">₺${r.stop.toFixed(2)}</span></div>
+        <div class="tp-row"><span class="tp-label">Target</span><span class="tp-value text-green">₺${r.target.toFixed(2)}</span></div>
+        <div class="tp-row"><span class="tp-label">Risk/Reward</span><span class="tp-value">${r.rr.toFixed(2)}</span></div>
+        <div class="tp-row"><span class="tp-label">Take Profit</span><span class="tp-value">${r.tp_pct.toFixed(1)}%</span></div>
+    </div>`;
+    
+    // Reasons
+    if (r.reasons && r.reasons.length > 0) {
+        html += `<div class="section-title">🎯 Analysis Factors</div>`;
+        for (const reason of r.reasons) {
+            const cls = reason.type === 'bull' ? 'reason-bull' : reason.type === 'bear' ? 'reason-bear' : 'reason-neutral';
+            const icon = reason.type === 'bull' ? '✅' : reason.type === 'bear' ? '⚠️' : 'ℹ️';
+            html += `<div class="reason-item ${cls}">${icon} ${reason.text}</div>`;
+        }
+    }
+    
+    container.innerHTML = html;
+    
+    // Draw chart after DOM update
+    if (r.chart && r.chart.length > 0) {
+        setTimeout(() => drawChart(r.chart, r.indicators, r.stop, r.target), 50);
+    }
+}
+
+// =====================
+// SIMPLE CANDLESTICK CHART
+// =====================
+function drawChart(candles, indicators, stopPrice, targetPrice) {
+    const canvas = document.getElementById('priceChart');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * 2;  // Retina
+    canvas.height = rect.height * 2;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.scale(2, 2);
+    
+    const W = rect.width, H = rect.height;
+    const padding = { top: 10, bottom: 30, left: 10, right: 60 };
+    const chartW = W - padding.left - padding.right;
+    const chartH = H - padding.top - padding.bottom;
+    
+    // Find min/max
+    let minP = Infinity, maxP = -Infinity;
+    for (const c of candles) {
+        minP = Math.min(minP, c.l);
+        maxP = Math.max(maxP, c.h);
+    }
+    const range = maxP - minP || 1;
+    minP -= range * 0.05;
+    maxP += range * 0.05;
+    const totalRange = maxP - minP;
+    
+    const barW = chartW / candles.length;
+    const bodyW = Math.max(2, barW * 0.65);
+    
+    function priceToY(p) {
+        return padding.top + chartH - ((p - minP) / totalRange) * chartH;
+    }
+    
+    // Background
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, W, H);
+    
+    // Grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (chartH / 4) * i;
+        ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(W - padding.right, y); ctx.stroke();
+        
+        const price = maxP - (totalRange / 4) * i;
+        ctx.fillStyle = '#555';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(price.toFixed(2), W - padding.right + 4, y + 3);
+    }
+    
+    // Stop/Target lines
+    if (stopPrice > minP && stopPrice < maxP) {
+        const y = priceToY(stopPrice);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255,59,92,0.5)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(W - padding.right, y); ctx.stroke();
+        ctx.fillStyle = '#ff3b5c'; ctx.font = '8px JetBrains Mono'; ctx.textAlign = 'right';
+        ctx.fillText('STOP', W - padding.right - 4, y - 3);
+        ctx.setLineDash([]);
+    }
+    if (targetPrice > minP && targetPrice < maxP) {
+        const y = priceToY(targetPrice);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(0,230,118,0.5)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(W - padding.right, y); ctx.stroke();
+        ctx.fillStyle = '#00e676'; ctx.font = '8px JetBrains Mono'; ctx.textAlign = 'right';
+        ctx.fillText('TARGET', W - padding.right - 4, y - 3);
+        ctx.setLineDash([]);
+    }
+    
+    // EMA lines
+    if (indicators.ema20 && indicators.ema20.length > 0) {
+        drawLine(ctx, indicators.ema20, candles, barW, padding, priceToY, 'rgba(0,212,255,0.5)', 1);
+    }
+    if (indicators.ema50 && indicators.ema50.length > 0) {
+        drawLine(ctx, indicators.ema50, candles, barW, padding, priceToY, 'rgba(179,136,255,0.5)', 1);
+    }
+    if (indicators.vwap && indicators.vwap.length > 0) {
+        drawLine(ctx, indicators.vwap, candles, barW, padding, priceToY, 'rgba(255,214,0,0.6)', 1.5);
+    }
+    
+    // Candlesticks
+    for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const x = padding.left + i * barW + barW / 2;
+        const isGreen = c.c >= c.o;
+        
+        // Wick
+        ctx.strokeStyle = isGreen ? '#00e676' : '#ff3b5c';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, priceToY(c.h));
+        ctx.lineTo(x, priceToY(c.l));
+        ctx.stroke();
+        
+        // Body
+        const bodyTop = priceToY(Math.max(c.o, c.c));
+        const bodyBot = priceToY(Math.min(c.o, c.c));
+        const bodyH = Math.max(1, bodyBot - bodyTop);
+        
+        ctx.fillStyle = isGreen ? '#00e676' : '#ff3b5c';
+        ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyH);
+    }
+}
+
+function drawLine(ctx, data, candles, barW, padding, priceToY, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < data.length && i < candles.length; i++) {
+        if (data[i] === 0) continue;
+        const x = padding.left + i * barW + barW / 2;
+        const y = priceToY(data[i]);
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else { ctx.lineTo(x, y); }
+    }
+    ctx.stroke();
+}
+
+// =====================
+// SCANNER
+// =====================
+async function runScanner() {
+    const container = document.getElementById('scannerResults');
+    container.innerHTML = `<div class="loader"><div class="spinner"></div><span>Scanning BIST stocks...</span><span style="font-size:0.8em;color:var(--text2)">This may take 30-60 seconds</span></div>`;
+    
+    try {
+        const data = await apiPost('/api/scan', { min_score: 65, top_n: 15 });
+        
+        if (data.results.length === 0) {
+            container.innerHTML = `<div class="card" style="text-align:center;">
+                <p class="fw-800">No high-quality setups found</p>
+                <p style="font-size:0.85em; color:var(--text2); margin-top:8px;">
+                    Market may be closed or consolidating. Try during trading hours.
+                </p>
+            </div>`;
+            return;
+        }
+        
+        renderWatchlist(data.results, container);
+        updateStatus(`Scanner: ${data.total_found} setups from ${data.scanned} stocks`);
+    } catch (err) {
+        container.innerHTML = `<div class="card" style="text-align:center; color:var(--red);">
+            <p class="fw-800">❌ ${err.message}</p>
+        </div>`;
+    }
+}
+
+// =====================
+// SETTINGS
+// =====================
+async function testConnection() {
+    const status = document.getElementById('connStatus');
+    const url = getApiUrl();
+    
+    if (!url) {
+        status.innerHTML = '<span style="color:var(--red)">❌ Enter URL first</span>';
+        return;
+    }
+    
+    status.innerHTML = '<span style="color:var(--yellow)">Testing...</span>';
+    
+    try {
+        const resp = await fetch(url + '/api/health', { signal: AbortSignal.timeout(10000) });
+        const data = await resp.json();
+        
+        if (data.status === 'ok') {
+            status.innerHTML = `<span style="color:var(--green)">✅ Connected (v${data.version}, ML: ${data.ml_available ? 'Yes' : 'No'})</span>`;
+            localStorage.setItem('api_url', url);
+            API_URL = url;
+            updateStatus('Connected to API');
+        } else {
+            status.innerHTML = '<span style="color:var(--red)">❌ Invalid response</span>';
+        }
+    } catch (err) {
+        status.innerHTML = `<span style="color:var(--red)">❌ ${err.message}</span>`;
+    }
+}
+
+function saveSettings() {
+    const url = document.getElementById('apiUrl').value;
+    const wl = document.getElementById('defaultWatchlist').value;
+    
+    localStorage.setItem('api_url', url);
+    localStorage.setItem('default_watchlist', wl);
+    API_URL = url;
+    
+    document.getElementById('watchlistInput').value = wl;
+    
+    alert('Settings saved!');
+}
+
+function updateStatus(text) {
+    document.getElementById('headerStatus').textContent = text;
+    document.getElementById('statusDot').style.background = 'var(--green)';
+}
+
+// =====================
+// INIT
+// =====================
+window.addEventListener('DOMContentLoaded', () => {
+    // Load saved settings
+    const savedUrl = localStorage.getItem('api_url');
+    const savedWl = localStorage.getItem('default_watchlist');
+    
+    if (savedUrl) {
+        document.getElementById('apiUrl').value = savedUrl;
+        API_URL = savedUrl;
+        updateStatus('Ready');
+    }
+    if (savedWl) {
+        document.getElementById('defaultWatchlist').value = savedWl;
+        document.getElementById('watchlistInput').value = savedWl;
+    }
+    
+    // Handle enter key on inputs
+    document.getElementById('analyzeInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') analyzeSymbol();
+    });
+    document.getElementById('watchlistInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') refreshWatchlist();
+    });
+});
+</script>
+</body>
+</html>

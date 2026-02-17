@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: propdesk-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: FINNHUB_API_KEY
+        value: d6a5mc9r01qsjlb9qr60d6a5mc9r01qsjlb9qr6g
+    plan: free

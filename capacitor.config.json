@@ -1,0 +1,12 @@
+{
+    "appId": "com.propdesk.trading",
+    "appName": "PROP DESK V8",
+    "webDir": "frontend",
+    "server": {
+        "androidScheme": "https"
+    },
+    "android": {
+        "backgroundColor": "#0a0e17",
+        "allowMixedContent": true
+    }
+}
